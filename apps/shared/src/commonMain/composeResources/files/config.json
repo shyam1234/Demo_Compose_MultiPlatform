@@ -24,7 +24,7 @@
           "type": "video",
           "source": "files/tata_elxsi_splash.mp4",
           "posterSource": "compose:splash_ott",
-          "durationMs": 10000,
+          "durationMs": 5000,
           "backgroundColor": "#000000",
           "title": "OTT Platform",
           "subtitle": "Streaming demo"
