@@ -9,17 +9,19 @@ Verified against official JetBrains / Kotlin documentation (as of late 2025 / 20
 
 ## Support matrix
 
-| Platform | KMP logic | Shared CMP UI | Native UI | Player | Demo status |
-|----------|-----------|---------------|-----------|--------|-------------|
-| Android Mobile | Stable | Stable CMP | — | Media3 ExoPlayer | Primary target |
-| Android Tablet | Stable | Stable CMP (adaptive) | — | Media3 | Primary target |
-| Android TV / STB | Stable | Stable CMP + TV UX | Optional Leanback bits | Media3 | Primary target |
-| iPhone | Stable | Stable CMP | — | AVPlayer | Verified on device (Xcode + signing) |
-| iPad | Stable | Stable CMP (adaptive) | — | AVPlayer | Supported (same `iosApp`) |
-| macOS Desktop | Stable | Stable CMP Desktop | — | AVPlayer / desktop adapter | Primary JVM target |
-| Apple TV (tvOS) | KMP **Beta** | **Not official CMP** | **SwiftUI** | AVPlayer | Native UI + shared logic |
-| Web / Wasm (`wasmJs`) | Beta / Experimental | CMP Web (`ComposeViewport`) | — | HTML5 `<video>` + `hls.js` | **Verified** (`apps/webApp`, GitHub Pages) |
-| watchOS | Beta | No | — | — | **Out of scope** |
+| Platform | KMP logic | Shared CMP UI | Native UI | Player | CMS `devicetype` | Demo status |
+|----------|-----------|---------------|-----------|--------|------------------|-------------|
+| Android Mobile | Stable | Stable CMP | — | Media3 ExoPlayer | `androidmobile` | Primary target |
+| Android Tablet | Stable | Stable CMP (adaptive) | — | Media3 | `androidtablet` | Primary target |
+| Android TV / STB | Stable | Stable CMP + TV UX | Optional Leanback bits | Media3 | `androidtv` / `atv_ott` | Primary target |
+| iPhone | Stable | Stable CMP | — | AVPlayer | `iosmobile` | Verified on device (Xcode + signing) |
+| iPad | Stable | Stable CMP (adaptive) | — | AVPlayer | `iostablet` | Supported (same `iosApp`) |
+| macOS Desktop | Stable | Stable CMP Desktop | — | AVPlayer / desktop adapter | `web` | Primary JVM target |
+| Apple TV (tvOS) | KMP **Beta** | **Not official CMP** | **SwiftUI** | AVPlayer | (native host) | Native UI + shared logic |
+| Web / Wasm (`wasmJs`) | Beta / Experimental | CMP Web (`ComposeViewport`) | — | HTML5 `<video>` + `hls.js` | `web` | **Verified** (`apps/webApp`, [GitHub Pages](https://shyam1234.github.io/Demo_Compose_MultiPlatform/)) |
+| watchOS | Beta | No | — | — | — | **Out of scope** |
+
+Each host loads **only** its form-factor catalog (same-family aliases allowed; no phone↔TV↔web bleed). See [API.md §2.2](API.md).
 
 ## Important disclosures
 

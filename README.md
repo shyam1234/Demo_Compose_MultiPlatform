@@ -104,9 +104,11 @@ export JAVA_HOME=/usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 ./gradlew :apps:webApp:wasmJsBrowserDistribution
 ```
 
-**Web (`wasmJs`):** serves at `http://localhost:8080/` locally and deploys to GitHub Pages via `.github/workflows/deploy-web.yml` (`https://shyam1234.github.io/DemoComposeMultiPlatform/`).
+**Web (`wasmJs`):** serves at `http://localhost:8080/` locally and deploys to GitHub Pages via `.github/workflows/deploy-web.yml` → **https://shyam1234.github.io/Demo_Compose_MultiPlatform/**.
 
 **iOS:** open `apps/iosApp/iosApp.xcodeproj` in full Xcode, set a Development Team, run on a **physical device** (Intel simulators are not supported). Details: [BUILD_AND_RUN.md](documentation/BUILD_AND_RUN.md) · [apps/iosApp/README.md](apps/iosApp/README.md).
+
+**Branding:** white-label splash (image/gif/video) and home logo are driven by `config/config.json` / `files/config.json` per customer (`teplay` uses a one-shot splash MP4 + responsive WebP logo). See [API.md §3.3](documentation/API.md).
 
 ## Unit tests (executed)
 
@@ -118,7 +120,7 @@ export JAVA_HOME=/usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 
 ## Status
 
-Android phone/tablet/TV + Desktop + **Web (`wasmJs`)** + **iOS device** (CMP + AVPlayer + SQLDelight v3 offline mirror) are verified against the live Play-CMS backend (`7` rails, `33` assets across dynamic menus and layouts; local DB / `localStorage` used only when offline). Thematic branded rails and discovery-dock tabs are CMS-driven. Apple TV remains SwiftUI + shared KMP (not CMP UI).
+Android phone/tablet/TV + Desktop + **Web (`wasmJs`)** + **iOS device** (CMP + AVPlayer + SQLDelight v3 offline mirror) are verified against the live Play-CMS backend (`7` rails, `33` assets across dynamic menus and layouts; local DB / `localStorage` used only when offline). Catalogs are scoped strictly by CMS `devicetype` (`androidmobile` / `androidtablet` / `androidtv` / `iosmobile` / `iostablet` / `web`). Thematic / discovery-dock rails and white-label splash + home logo are config/CMS-driven. Apple TV remains SwiftUI + shared KMP (not CMP UI).
 
 ## Official references
 

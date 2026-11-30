@@ -51,13 +51,18 @@ adb shell am start -n com.ott.platform.android/.MainActivity
 
 Or run `apps/androidApp` from Android Studio.
 
+- **CMS device type:** phone → `androidmobile`; tablet (`smallestScreenWidthDp ≥ 600`) → `androidtablet`.
+- **Launch splash:** Activity uses `Theme.OttPlatform.Splash` (`androidx.core:core-splashscreen`) with a black empty icon so the Android 12+ system icon splash is not shown; the config-driven Compose splash (video/image) takes over immediately.
+
 ### Android TV
 
 ```bash
-./gradlew :apps:androidTvApp:installDebug
+# Prefer ABI matching the device (many STBs are armeabi-v7a):
+./gradlew :apps:androidTvApp:installDebug -Pandroid.injected.build.abi=armeabi-v7a
+adb shell am start -n com.ott.platform.androidtv/.TvMainActivity
 ```
 
-Use an Android TV emulator or device. Verify D-pad focus, not touch-only flows.
+Use an Android TV emulator or device. Verify D-pad focus, not touch-only flows. CMS device type is `androidtv` (Leanback / UI_MODE_TYPE_TELEVISION).
 
 ### macOS Desktop (CMP)
 
@@ -80,7 +85,13 @@ python3 -m http.server 8080 --directory apps/webApp/build/dist/wasmJs/production
 ./gradlew :apps:webApp:wasmJsBrowserDevelopmentRun
 ```
 
-The GitHub Actions workflow `.github/workflows/deploy-web.yml` deploys `productionExecutable` to GitHub Pages (`https://shyam1234.github.io/DemoComposeMultiPlatform/`). Offline catalog caching and watchlist persistence on Web use `window.localStorage`, and playback uses HTML5 `<video>` + `hls.js`.
+The GitHub Actions workflow `.github/workflows/deploy-web.yml` deploys `productionExecutable` to GitHub Pages:
+
+**https://shyam1234.github.io/Demo_Compose_MultiPlatform/**
+
+(Note the underscores in the repo name — `/DemoComposeMultiPlatform/` 404s.)
+
+Offline catalog caching and watchlist persistence on Web use `window.localStorage`. Playback uses HTML5 `<video>` + `hls.js`. Splash MP4 and other Compose resources use **relative** URLs (`configureWebResources` + player URL remapping) so they resolve under the Pages project path; the video element is `muted` for autoplay. CMS device type is `web`.
 
 ### iOS
 
@@ -111,7 +122,7 @@ Prebuild frameworks from the repo root:
 ./gradlew :apps:shared:linkDebugFrameworkIosSimulatorArm64   # Apple Silicon hosts
 ```
 
-Shared UI matches Android phone (`OttApp(isTv = false)`); playback uses `AvPlayerEngine` in `platform/ios`, and offline catalog/watchlist persistence uses SQLDelight (`NativeSqliteDriver`, linked with `-lsqlite3` in `apps/shared` and `apps/iosApp`).
+Shared UI matches Android phone (`OttApp(isTv = false)`); playback uses `AvPlayerEngine` in `platform/ios`, and offline catalog/watchlist persistence uses SQLDelight (`NativeSqliteDriver`, linked with `-lsqlite3` in `apps/shared` and `apps/iosApp`). CMS device type: iPhone → `iosmobile`; iPad → `iostablet`.
 
 ### Apple TV
 
@@ -147,4 +158,7 @@ Live dynamic OTT catalog from **Play-CMS** (`https://cms.play-cms.com`) — inte
 | App installs but won’t launch (Security / signature) | Settings → General → VPN & Device Management → Trust developer |
 | Missing `CFBundleIdentifier` | Ensure `apps/iosApp/iosApp/Info.plist` has CFBundle keys (already in repo) |
 | TV app looks like phone UI | Run `androidTvApp`, not `androidApp` |
+| `INSTALL_FAILED_NO_MATCHING_ABIS` on TV | Install with `-Pandroid.injected.build.abi=armeabi-v7a` (or the STB’s ABI) |
 | Player black screen on demo | Confirm stream URL / Media3 HLS (Android) or AVPlayer (iOS) wiring |
+| Web splash video missing on Pages | Use `https://shyam1234.github.io/Demo_Compose_MultiPlatform/`; hard-refresh after deploy; absolute `/composeResources/…` paths 404 on project Pages |
+| Android shows system app icon before splash | Ensure `MainActivity` theme is `Theme.OttPlatform.Splash` and `installSplashScreen()` runs before `setContent` |

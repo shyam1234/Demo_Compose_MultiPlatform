@@ -18,7 +18,7 @@ sequenceDiagram
     App->>Auth: getAccessToken()
     Auth->>API: POST /v1/login?devicetype=atv_ott
     API-->>Auth: { access, refresh }
-    App->>API: GET /v1/menu?devicetype=androidTV&lang_code=en (Bearer)
+    App->>API: GET /v1/menu?devicetype={platform}&lang_code=en (Bearer)
     API-->>App: menuGroup -> menuL1[] -> layoutId
     App->>DB: Replace menu blob; prune layouts/rails removed from CMS
     App->>API: GET /v1/layouts/{layoutId} (Bearer)
@@ -63,10 +63,23 @@ If any authenticated `GET` receives **`401 Unauthorized`**, `CmsCatalogRemoteDat
 
 ### 2.2 Dynamic Menu
 
-- **Method & URL:** `GET https://cms.play-cms.com/v1/menu?devicetype=androidTV&lang_code=en`
+- **Method & URL:** `GET https://cms.play-cms.com/v1/menu?devicetype={deviceType}&lang_code=en`
 - **Headers:** `Authorization: Bearer <access_token>`
+- **Platform `devicetype` (strict — no cross-form-factor fallback):**
+
+  | Runtime | CMS `devicetype` |
+  |---------| | ---------------- |
+  | Android phone | `androidmobile` |
+  | Android tablet (`sw ≥ 600dp`) | `androidtablet` |
+  | Android TV / Leanback | `androidtv` (alias `atv_ott`) |
+  | iPhone | `iosmobile` |
+  | iPad | `iostablet` |
+  | Web / Desktop | `web` (alias `desktop`) |
+
+  Menu fetch may retry **same-family aliases only** (e.g. `androidtv` ↔ `atv_ott`, `web` ↔ `desktop`). Rails, discovery-dock tabs, images, and menu groups must match the effective device type; phone↔TV↔web catalogs never bleed. Override via customer `config.json` (`cms.deviceTypeOverride` / `cms.menuDeviceType`) or opt out with `cms.deviceTypeOptOut` / `debug.ignoreDeviceTypeFilter`.
 - **Key Response Fields:**
   - `results[].publish_now`: only published menu groups (`!= 0`) are included.
+  - `results[].devicetype[]`: client-side safety filter against the active platform type.
   - `results[].menuL1[]`: top-level navigation tabs:
     - `menuL1Id`, `menuL1Title`
     - `menuL1DeeplinkUrl`: accepts both full deeplink URI (`"http://layouts/6af4302c6368a4cce6863ca6"`) and raw layout ID (`"6af4302c6368a4cce6863ca6"`).
@@ -96,7 +109,7 @@ If any authenticated `GET` receives **`401 Unauthorized`**, `CmsCatalogRemoteDat
   - `_id`, `name`
   - `rail_display_type`: e.g. `"Landscape"`, `"Portrait"`, or future types like `"Square"`, `"Banner"`.
   - `rail_content_type`: e.g. `"new"`, `"generic"`, `"top_10"`, `"mosaic"`, `"grid"`, `"editorial"`, `"discovery_dock"`, `"hero"`.
-  - `rail_background_image` (bool) + `rail_images[]` with `imagetype = "Rail_Background_Image"`: enables **thematic / branded** rail chrome (`ContentShelfRow.ThematicShelfBody`). CMS `imagewidth` / `imageheight` (e.g. Premier League `1840×346`) drive panel aspect so banner art is `ContentScale.Fit` and vertically centered without cropping brand artwork.
+  - `rail_background_image` (bool) + `rail_images[]` with `imagetype = "Rail_Background_Image"`: enables **thematic / branded** rail chrome (`ContentShelfRow.ThematicShelfBody`). CMS `imagewidth` / `imageheight` (e.g. Premier League `1840×346`) drive panel aspect; banner art uses `ContentScale.FillWidth` so it spans the full rail placeholder (no right-side letterbox). Cards still start at ~40% width.
   - `discovery_dock_rail_ids` / `discovery_dock_rail_response[]`: nested tab rails for discovery docks (each child is filtered by CMS `devicetype` for the current platform — e.g. iPhone `iosmobile`).
   - `rail_type`: `"Manual Multi Category"`, `"Multi Filter"`, etc.
   - `existing_asset.existing_asset[]`: list of assets in the rail.
@@ -122,6 +135,19 @@ Instead of hardcoding two image fields (`posterUrl` / `thumbnailUrl`), every ass
 ### 3.2 Adding New Menus (`menuL1` & `menuL2`)
 - Adding new `menuL1` tabs (e.g., `Movies`, `TV Shows`, `Kids`, `Sports`) in CMS immediately renders new tabs in `OttTopMenu` (horizontally scrollable) and `OttBottomMenu` (adaptive / horizontally scrollable for > 5 tabs) and routes them to `OttRoutes.layout(layoutId)`.
 - Adding `menuL2` child items under any `menuL1` item renders a secondary pill bar (`home_submenu`) in `HomeScreen` to switch layouts in-place.
+
+### 3.3 Local white-label branding (`config/config.json`)
+
+Bundled as Compose resource `files/config.json` (keep `config/config.json` in sync). Active customer (`defaultCustomerId`, e.g. `teplay`) drives:
+
+| Field | Purpose |
+|-------|---------|
+| `branding.appLogo.source` / `sources` | Netflix-style home chrome logo (`compose:<drawable>` WebP, or `http(s)`). Optional `sources` map (`"320"`…`"1280"`) picks a responsive asset by viewport width. |
+| `branding.splash.type` | `image` \| `gif` \| `video` |
+| `branding.splash.source` | For video: `files/<name>.mp4` (bundled) or `http(s)` / HLS. Playback is **one-shot** (no loop); splash waits until `PlayerStatus.Ended` (`durationMs` is a safety timeout only). |
+| `branding.splash.posterSource` | Fallback still while video loads / on error |
+
+Android cold-start uses `Theme.SplashScreen` with a blank black icon so only the in-app splash (video/image) is visible — not the system app icon.
 
 ---
 

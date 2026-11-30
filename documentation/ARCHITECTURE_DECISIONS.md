@@ -169,6 +169,23 @@
 
 ---
 
+## ADR-012: Config-driven splash + home brand mark (white-label)
+
+**Status:** Accepted
+
+**Context:** Each customer (e.g. `teplay`) needs a launch splash and Netflix-style home logo without forking apps per brand. Splash may be image, GIF, or short MP4; logos are responsive WebP.
+
+**Decision:**
+- Drive branding from bundled `files/config.json` (`BrandConfigLoader` → `ActiveCustomerConfig`).
+- `splash.type = video` plays via shared `PlayerController` + `PlatformPlayerSurface`, **no loop**, wait until `Ended` (`durationMs` = safety timeout).
+- Bundled assets use Compose resources (`files/*.mp4`, `drawable/*.webp`); `appLogo.sources` picks width variants.
+- Android cold-start uses SplashScreen API with a blank black icon so only the in-app splash appears.
+- Web: `configureWebResources` relative paths + HTML5 `muted` autoplay so splash works on GitHub project Pages (`/Demo_Compose_MultiPlatform/`).
+
+**Consequences:** Swap splash/logo per customer by editing config + dropping assets; no per-platform branding forks.
+
+---
+
 ## Trade-off summary
 
 | Choice | Benefit | Cost |
