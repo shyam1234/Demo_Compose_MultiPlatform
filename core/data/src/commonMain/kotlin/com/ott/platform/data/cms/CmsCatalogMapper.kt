@@ -239,8 +239,10 @@ object CmsCatalogMapper {
             normalizeImageType(img.imagetype) == preferredType
         }
         for (img in ordered) {
-            val url = normalizeRailBackgroundUrl(img.imgurl, baseUrl)
-                ?: normalizeRailBackgroundUrl(img.imageurl, baseUrl)
+            val resizeW = img.imagewidth.takeIf { it > 0 } ?: 1920
+            val resizeH = img.imageheight.takeIf { it > 0 } ?: 400
+            val url = normalizeRailBackgroundUrl(img.imgurl, baseUrl, width = resizeW, height = resizeH)
+                ?: normalizeRailBackgroundUrl(img.imageurl, baseUrl, width = resizeW, height = resizeH)
             if (url != null) {
                 val aspect = if (img.imagewidth > 0 && img.imageheight > 0) {
                     img.imagewidth.toFloat() / img.imageheight.toFloat()

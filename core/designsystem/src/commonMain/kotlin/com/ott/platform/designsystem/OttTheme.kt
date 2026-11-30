@@ -51,7 +51,11 @@ object OttDimens {
     val TvBannerCardWidth = 360.dp
     val TvBannerCardHeight = 162.dp
     val CardCorner = 12.dp
-    val CardTitleHeight = 52.dp
+    /**
+     * Vertical space under a ChannelCard poster for spacer + 1-line title + subtitle.
+     * Must stay in sync with `ChannelCard` metadata so thematic rails don't clip text.
+     */
+    val CardTitleHeight = 48.dp
     val HeroHeight = 230.dp
     val TvHeroHeight = 400.dp
     val FocusBorder = 4.dp

@@ -173,10 +173,16 @@ private fun ThematicShelf(
 
 /**
  * Thematic / branded rail matching the discovery-dock design:
- * - CMS background fills the full rail placeholder width (no right-side letterbox)
- * - Cards start at 40% of the rail width so they never cover the logo at rest
- * - Card + metadata vertically centered in the main rail panel
- * - Focus restores last focused card in the rail (focusRestorer); first card on first entry
+ *
+ * Height is driven by **content first** (poster + title/subtitle). CMS banner aspect is only
+ * a floor on wide screens — never a ceiling that shrinks phone/tablet rails or clips metadata.
+ *
+ * Background art uses uniform [ContentScale.Crop] + [Alignment.CenterStart]:
+ * - no vertical/horizontal stretch
+ * - left brand/logo stays visible
+ * - art always covers the full placeholder (including the trailing edge)
+ *
+ * Cards start at 40% width; focus restores last focused card (focusRestorer).
  */
 @Composable
 private fun ThematicShelfBody(
@@ -188,7 +194,13 @@ private fun ThematicShelfBody(
     val horizontal = if (isTv) OttDimens.ScreenPadding else OttDimens.PhoneScreenPadding
     val innerPad = if (isTv) OttDimens.ThematicRailInnerPadding else OttDimens.PhoneThematicRailInnerPadding
     val corner = if (isTv) OttDimens.ThematicRailCorner else OttDimens.PhoneThematicRailCorner
-    val containerShape = RoundedCornerShape(corner)
+    // Square off the trailing edge so a full-bleed right side stays flush with the viewport.
+    val containerShape = RoundedCornerShape(
+        topStart = corner,
+        bottomStart = corner,
+        topEnd = 0.dp,
+        bottomEnd = 0.dp,
+    )
     val firstCardFocus = remember(shelf.id) { FocusRequester() }
     val listState = rememberLazyListState()
     val cardHeight = when (shelf.cardStyle) {
@@ -197,13 +209,12 @@ private fun ThematicShelfBody(
         ShelfCardStyle.Banner -> if (isTv) OttDimens.TvBannerCardHeight else OttDimens.BannerCardHeight
         ShelfCardStyle.Landscape -> if (isTv) OttDimens.TvCardHeight else OttDimens.CardHeight
     }
-    // focusInset matches ChannelCard focusHalo so the rail never clips the ring.
-    val verticalInset = if (isTv) 32.dp else 20.dp
+    // Match ChannelCard focusHalo so rings stay inside the rail slot.
     val focusInset = if (isTv) 16.dp else 12.dp
-    // Cards + metadata need at least this much vertical room inside the panel.
-    val cardsBlockHeight = cardHeight + OttDimens.CardTitleHeight + verticalInset * 2
-    // CMS Rail_Background_Image is a wide banner (e.g. 1840×346). Size the panel so a
-    // full-width FillWidth render has enough height; grow taller if cards need more room.
+    // In-panel padding around the card column (poster + metadata).
+    val contentPad = if (isTv) 18.dp else 14.dp
+    // LazyRow clips children — rail height must fit poster + metadata or titles are cut.
+    val contentBlockHeight = cardHeight + OttDimens.CardTitleHeight + contentPad * 2
     val bgAspect = shelf.backgroundImageAspectRatio
         ?.takeIf { it > 0.1f }
         ?: OttDimens.ThematicRailDefaultAspect
@@ -221,18 +232,19 @@ private fun ThematicShelfBody(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontal)
+            // Leading screen inset only — branded panel runs to the trailing edge.
+            .padding(start = horizontal)
             .graphicsLayer { clip = false }
             .focusGroup()
             .focusRestorer()
             .testTag("thematic_container_${shelf.id}"),
     ) {
         val panelWidth = maxWidth
-        val bgFittedHeight = panelWidth / bgAspect
-        val panelInnerHeight = maxOf(cardsBlockHeight, bgFittedHeight)
+        val bgArtHeight = panelWidth / bgAspect
+        // Content floor (phone/tablet) + CMS art floor (wide TV). Never shrink below content.
+        val panelInnerHeight = maxOf(contentBlockHeight, bgArtHeight)
         val railHeight = panelInnerHeight + focusInset * 2
 
-        // 40% of the full rail width reserved for CMS brand / logo artwork.
         val logoGutter = panelWidth * OttDimens.ThematicCardStartFraction
         val cardStartGap = if (isTv) 16.dp else 10.dp
 
@@ -242,7 +254,6 @@ private fun ThematicShelfBody(
                 .height(railHeight)
                 .graphicsLayer { clip = false },
         ) {
-            // Background panel — banner fills the full placeholder width (no right gap).
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -254,14 +265,14 @@ private fun ThematicShelfBody(
                     RemoteImage(
                         url = shelf.backgroundImageUrl,
                         contentDescription = null,
-                        // FillWidth spans edge-to-edge; may clip top/bottom when panel is short,
-                        // but never letterboxes empty space on the right.
-                        contentScale = ContentScale.FillWidth,
+                        // Uniform scale to cover the placeholder — no stretch. CenterStart
+                        // keeps the CMS logo; trailing source pixels may clip on tall/narrow
+                        // panels so the placeholder itself stays fully filled edge-to-edge.
+                        contentScale = ContentScale.Crop,
                         alignment = Alignment.CenterStart,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                // Keep left brand zone clear; darken only from the card start (~40%) onward.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -279,7 +290,6 @@ private fun ThematicShelfBody(
                 )
             }
 
-            // Card + title/year block centered vertically; no clip so focus ring stays visible.
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -296,8 +306,8 @@ private fun ThematicShelfBody(
                     contentPadding = PaddingValues(
                         start = cardStartGap,
                         end = innerPad + if (isTv) 12.dp else 8.dp,
-                        top = focusInset,
-                        bottom = focusInset,
+                        top = contentPad,
+                        bottom = contentPad,
                     ),
                     fillWidth = true,
                     firstItemFocusRequester = firstCardFocus,

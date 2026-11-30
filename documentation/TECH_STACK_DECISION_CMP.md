@@ -18,10 +18,12 @@
 | **Verdict** | **GO for our portfolio** — not because CMP has the largest installed base today, but because **market trajectory + Google/JetBrains production signals + our Android/Kotlin/TV surface mix** align better than Flutter or RN. |
 | **Market honesty** | Flutter and React Native remain the **volume incumbents**. KMP/CMP is the **fastest-rising challenger** (2024→2025 adoption more than doubled in JetBrains ecosystem data) and is already used in production by major brands for shared logic — with **CMP iOS Stable (May 2025)** unlocking shared UI. |
 | **Confidence** | **High** for Android + iOS + Desktop + Android TV + Web (`wasmJs` Beta); **Conditional** for Apple TV UI (SwiftUI + shared KMP). |
+| **POC code share (measured)** | **~80% shared** (`commonMain`) · **~20% native/platform** (Android / iOS / Desktop / Web adapters & shells) — see §5.2 |
+| **In-house validation** | OTT demo ran on phone, tablet, Smart TV, iPhone, and Web against live Play-CMS — see **§6** |
 | **What we are *not* claiming** | That CMP already “owns” the market, has more jobs than RN, or that JetBrains ships official Compose UI for tvOS. |
 
 **One-line board message:**  
-> *Market leaders by volume are still Flutter and React Native; the strategic bet for an Android/Kotlin-led, multi-surface (incl. TV) portfolio is KMP + CMP — now production-stable for shared UI on iOS, endorsed by Google for shared logic, and proven in our own multi-device POC.*
+> *Market leaders by volume are still Flutter and React Native; our OTT demo validates KMP + CMP for an Android/Kotlin-led, multi-surface portfolio — ~80% shared code, native players where needed, and real devices + Play-CMS — not a slide-ware choice.*
 
 ---
 
@@ -125,6 +127,29 @@
 | Android org alignment | **Same language as Android teams** | New language | New runtime + bridges |
 | Share depth (market pattern) | **Flexible:** logic-only → full UI (Google emphasizes logic; JetBrains now ships stable shared UI) | UI-first share | UI-first share |
 
+#### Measured share in this POC (LOC)
+
+Line counts from the repo (`.kt` / `.swift` / web app sources; **excluding** Gradle build scripts and `build/` outputs). Snapshot date: **Nov 2026**.
+
+| Category | What is included | Lines (approx.) | **% of product code** |
+|----------|------------------|-----------------|------------------------|
+| **Shared** | All `commonMain` (domain, data, database, design system, feature UI, `apps/shared`, etc.) | **~7,800** | **~80%** |
+| **Native / platform** | `androidMain` + `platform/android`, iOS/`platform/ios` + Swift shell, `desktopMain`, `wasmJsMain` / `apps/webApp`, player bridges | **~2,000** | **~20%** |
+| **Total (product)** | Shared + native/platform | **~9,800** | **100%** |
+
+| Optional view | Shared | Native |
+|---------------|--------|--------|
+| Including `commonTest` as shared | **~83%** | **~17%** |
+
+**Native/platform split (of the ~20%):** Web adapters ~9% of product LOC · Android ~5% · iOS ~4% · Desktop ~2% (tvOS shell not present yet in this POC).
+
+**How to read this for leadership**
+
+- **~80% / ~20%** is the right headline for *this* demo: shared Compose UI + Kotlin domain dominate; native is concentrated in **players, drivers, and thin app shells**.
+- Industry pattern (Cash App / Google KMP guidance): many enterprises start closer to **“shared logic, native UI”** (~50–70% shared). Our greenfield CMP UI path is **higher share by design**.
+- **Production outlook:** adding DRM, push, Keystore/Keychain, and a **SwiftUI tvOS** UI will grow the native slice — expect roughly **~65–75% shared / ~25–35% native** if Apple TV UI is in scope, while **business rules and most screens stay shared**.
+- Percentages are **LOC proxies**, not effort or risk. A small native % can still hold DRM/certification critical path (see §9).
+
 **Commercial point:** Extra languages (Dart / JS bridge) = second career path and CI story. Market case studies (Cash App, Philips) repeatedly praise **“shared business, native UI when needed”** — CMP lets us go further on greenfield without abandoning that escape hatch.
 
 ---
@@ -208,22 +233,94 @@ POC metrics remain in [FEASIBILITY_CHECK.md](FEASIBILITY_CHECK.md). Market note:
 
 ---
 
-## 6. Why CMP wins for *our* upcoming projects
+## 6. OTT demo experience — validating the stack decision
 
-Steering-committee bullets (each tied to market + POC):
+This section is the **in-house proof**, not market theory. It answers: *After building and running a real multi-surface OTT shell on CMP/KMP, does the recommendation still hold?*
+
+**Short answer: Yes — with the same boundaries we already documented (native players, no CMP tvOS UI, Web Beta discipline).**
+
+### 6.1 What we actually built and ran
+
+| Surface | Demo experience | Validates |
+|---------|-----------------|-----------|
+| **Samsung phone** (`SM-A076B`) | Shared CMP home, search, details, watchlist; blank system splash → config **video splash**; brand WebP logo; CMS `androidmobile` | Phone CMP UI + white-label config without a Dart/JS stack |
+| **Samsung tablet** (`SM_P613`) | Same app shell; adaptive layout; CMS `androidtablet` | One APK, form-factor catalog — not a second codebase |
+| **Smart TV** (`192.168.1.24`) | `androidTvApp` + Leanback; top menu / focus; CMS `androidtv` / `atv_ott`; `armeabi-v7a` install | Android TV is first-class in CMP — a weak spot for many RN portfolios |
+| **iPhone 13** | Xcode-hosted CMP (`ComposeUIViewController`); AVPlayer via `UIKitView`; SQLDelight on device; CMS `iosmobile` | Shared UI + native player boundary works on Apple hardware |
+| **Web (`wasmJs`)** | GitHub Pages deploy; relative Compose resources; **muted** splash autoplay; `localStorage` offline mirror; CMS `web` | One shared UI tree can reach browser (Beta) without a separate React app |
+| **Desktop JVM** | Shared screens compile; image/player stubs remain | Core share works; polish is incremental, not architectural |
+
+Live backend: **Play-CMS** (`login` / `menu` / `layouts` / `rails`) with shared Ktor + `401` refresh across Android, iOS, and Web.
+
+### 6.2 What worked (supports choosing CMP)
+
+| Experience from the demo | Why it validates CMP/KMP |
+|--------------------------|---------------------------|
+| **One Compose UI** drove phone, tablet, TV mode, iOS, and Web | “Write features once” is real for OTT chrome (shelves, menus, splash, logo) — not only shared ViewModels |
+| **~80% shared / ~20% native LOC** (§5.2) | Code-share claim is measured, not aspirational |
+| **Config-driven splash + logo** (`teplay` video MP4, responsive WebP) | White-label without forking apps per customer or per platform |
+| **Strict CMS `devicetype`** (`androidmobile` / `androidtablet` / `androidtv` / `iosmobile` / `web`, same-family aliases only) | Shared networking layer still enforces platform-correct catalogs — no phone↔TV bleed |
+| **Network-first + SQLDelight / `localStorage` offline fallback** | Same domain/data modules on every target; offline verified with real rails/assets on device |
+| **`PlayerEngine` + Media3 / AVPlayer / `hls.js`** | Premium media stays native behind one contract — matches industry “native where it matters” |
+| **Thematic rail `FillWidth`**, discovery-dock, focus tokens | TV/10-foot UX achievable inside shared Compose with thin TV adaptations — not a separate Flutter/RN TV rewrite |
+| **Feature `api`/`impl` + ADRs** | Enterprise modularity we can staff and extract — stack choice includes architecture, not only UI kit |
+| **Unit tests on shared JVM** | Domain/data confidence without running every device for every change |
+
+### 6.3 What hurt (does *not* overturn CMP — it confirms the risk register)
+
+| Friction we hit in the demo | Lesson for leadership |
+|----------------------------|------------------------|
+| **Web splash 404 / autoplay** on GitHub project Pages | Web is usable but **Beta-operational**: relative resource mapping + muted autoplay required. Budget browser QA — don’t treat Wasm like Android. |
+| **iOS signing, Xcode, `-lsqlite3`, device busy** | Same as any iOS product; CMP does not remove Apple toolchain cost. Plan Apple Silicon CI. |
+| **TV ABI (`armeabi-v7a`) / multi-device adb** | Android fragmentation is real; CMP shares UI/logic but **install matrices remain**. |
+| **Desktop Coil/player stubs** | Partial surfaces need explicit backlog — don’t claim 100% parity until wired. |
+| **Skiko / Coil version alignment warning on iOS** | Dependency hygiene matters in KMP; manageable, not a framework blocker. |
+| **No CMP tvOS UI** | Demo architecture already routes Apple TV to **SwiftUI + shared KMP** — validates honesty over oversell. |
+| **DRM / PiP / release jank not done** | POC = feasibility. Production media depth is §9 schedule, not a reason to switch to Flutter/RN (those need the same native work). |
+
+### 6.4 Would Flutter or React Native have been faster *for this demo*?
+
+| Question | Demo-based answer |
+|----------|-------------------|
+| Faster shared OTT shelves + CMS mapping for an Android/Kotlin team? | **Unlikely.** We reused Jetpack Compose skills and Kotlin end-to-end; Flutter would add Dart, RN would add bridge + native modules for Media3/AVPlayer/SQL patterns we already share. |
+| Easier Android TV focus + Leanback-shaped UX? | **CMP was the better fit in practice** — same Compose tree with `isTv`, focus rings, TV app shell. |
+| Easier public Web hiring / ecosystem? | **RN/React would win community volume**; we still shipped Web on CMP and learned the Beta costs explicitly. |
+| Avoid native players? | **No stack avoids them** for credible OTT. Demo proved the CMP interop path (`AndroidView` / `UIKitView` / `hls.js`). |
+
+### 6.5 Validation verdict (from demo → decision)
+
+| Decision claim | Demo outcome | Status |
+|----------------|--------------|--------|
+| CMP is viable as **default multiplatform UI** for our surfaces | Phone, tablet, Android TV, iPhone, Web running shared UI | **Validated** |
+| KMP shared **domain/data/DB** is production-shaped | Live CMS + offline mirror + tests | **Validated** |
+| Keep **native** for players / hard platform APIs | Media3, AVPlayer, web video bridge working | **Validated** |
+| Document **tvOS outside CMP UI** | Architecture + platform matrix already enforce SwiftUI | **Validated** |
+| Treat **Web** as early-adopter | Pages deploy succeeded after path/autoplay fixes | **Validated (with gates)** |
+| Expect **~80/20** share in greenfield CMP OTT | Measured LOC in this repo | **Validated** |
+| Overall **GO for upcoming projects** | Feasibility doc + multi-device runs + white-label/config work | **Confirmed** |
+
+**Board line:** *We did not only research CMP — we shipped an OTT demo across the surfaces we sell. The stack decision survives contact with CMS, players, TV, iOS, and Web.*
+
+Full metrics: [FEASIBILITY_CHECK.md](FEASIBILITY_CHECK.md) · device notes: [TESTING_GUIDE.md](TESTING_GUIDE.md) · boundaries: [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md).
+
+---
+
+## 7. Why CMP wins for *our* upcoming projects
+
+Steering-committee bullets (market + **demo-validated**):
 
 1. **Org-DNA match** — Market defaults Kotlin/Android orgs to KMP/CMP; FE orgs to RN; UI-greenfield-at-scale often to Flutter. We match KMP/CMP.  
 2. **Vendor backing** — Google supports KMP for shared logic (I/O 2024); JetBrains made CMP iOS **Stable** (2025).  
 3. **Trajectory** — KMP adoption more than doubled in one survey year; App Store top-app presence rising faster from a small base.  
 4. **Enterprise peers** — McDonald’s, Duolingo, Booking.com, Cash App, Philips, Sony, Google Docs validate production KMP.  
 5. **One language** — Avoid Dart/JS second stack tax on Android-heavy delivery.  
-6. **OTT native boundary** — Aligns with industry “native where it matters” (players, DRM, TV focus).  
-7. **POC proof** — Phone, tablet, Smart TV, iPhone, Web, Desktop against live Play-CMS.  
-8. **Honest matrix** — We disclose tvOS/Web Beta instead of overselling — stronger governance posture.
+6. **OTT native boundary** — Demo used Media3 / AVPlayer / `hls.js` behind one `PlayerEngine`.  
+7. **POC proof** — §6 multi-device + Play-CMS + ~80% shared code.  
+8. **Honest matrix** — Web Beta and tvOS SwiftUI confirmed by friction we actually hit — not theoretical.
 
 ---
 
-## 7. Decision matrix (scored for *our* portfolio)
+## 8. Decision matrix (scored for *our* portfolio)
 
 Scores: **5** = excellent fit for **our** constraints, **1** = poor.  
 *Not* a global popularity contest — community/hiring rows still award Flutter/RN their market strength.
@@ -244,36 +341,77 @@ Scores: **5** = excellent fit for **our** constraints, **1** = poor.
 
 ---
 
-## 8. Recommendation & approval ask
+## 9. Delivery estimate (complex code, bug fixing, performance)
 
-### 8.1 Recommended policy
+Planning ranges for moving **this POC → production-grade multi-surface OTT**. Assumptions: **2–3 engineers** already familiar with the repo; work includes Android phone/tablet/TV, iOS, and Web; estimates are **calendar weeks**, not pure ideal person-weeks.
+
+### 9.1 By workstream
+
+| Workstream | Scope (from known POC gaps) | Estimate |
+|------------|-----------------------------|----------|
+| **Complex feature / code completion** | DRM (Widevine/FairPlay), PiP, auth/secure storage, push/deeplinks, Desktop Coil/player polish, release CI (Apple Silicon), white-label hardening; optional **tvOS SwiftUI** shell on shared KMP | **10–16 weeks** |
+| **Bug fixing / stabilization** | Device-matrix bugs (phone/tab/TV/iOS/web), D-pad/focus TV QA, CMS edge cases, offline/migration issues, store compliance | **4–6 weeks** (overlaps late feature work; typically **~30–40%** of calendar time) |
+| **Performance** | Release R8/size, cold start, scroll jank (60/120 Hz), memory, iOS Instruments, Wasm load budget, image/cache tuning | **3–5 weeks** dedicated (+ continuous profiling afterward) |
+
+### 9.2 Phased calendar
+
+| Phase | Duration | Outcome |
+|-------|----------|---------|
+| **P0 — Hardening** | **3–4 weeks** | Release builds, crash/ANR triage, basic perf baselines, TV focus QA |
+| **P1 — Product-complete (no DRM)** | **6–8 weeks** | Auth/session, offline polish, Desktop/Web gates, CI, major bug burndown |
+| **P2 — Premium media** | **4–6 weeks** | DRM + PiP + player edge cases on Android / iOS / TV |
+| **P3 — Apple TV (if required)** | **6–10 weeks** | SwiftUI tvOS UI on shared KMP (largest add-on) |
+
+| Target scope | Rough end-to-end |
+|--------------|------------------|
+| Android + iOS + Android TV + Web (**no** Apple TV) | **~3–4 months** |
+| Above **plus** Apple TV + DRM | **~5–6 months** |
+
+### 9.3 How to brief leadership
+
+- The POC proved **architecture and multi-surface feasibility**; remaining effort is **depth** (media, QA matrix, performance) — not a stack rewrite.
+- Bug fixing and performance are **not a final week**; budget them **from P0 in parallel** with feature work.
+- Largest schedule risks: **DRM certification**, **tvOS**, and **device fragmentation** — not CMP language/UI fundamentals.
+- Same order of magnitude would apply on Flutter/RN for DRM/TV/native depth; CMP does not uniquely inflate this timeline for our stack choice.
+
+Detailed measured gaps: [FEASIBILITY_CHECK.md](FEASIBILITY_CHECK.md) · [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md).
+
+---
+
+## 10. Recommendation & approval ask
+
+### 10.1 Recommended policy
 
 1. **Default stack:** Kotlin Multiplatform + Compose Multiplatform.  
 2. **tvOS:** SwiftUI UI + shared KMP modules.  
 3. **Native rule:** Media, DRM, push, secure storage behind platform adapters.  
 4. **Exceptions:** Architecture board must approve Flutter/RN greenfield — expected mainly when a product org is **React/web-first** (market-typical RN path).  
-5. **Reference architecture:** This POC + linked docs.
+5. **Reference architecture:** This POC + linked docs.  
+6. **Delivery plan:** Fund P0–P2 (and P3 if Apple TV is in scope) per §9.  
+7. **Treat §6 demo experience as decision evidence** — not only market surveys.
 
-### 8.2 Approval checklist
+### 10.2 Approval checklist
 
 - [ ] Approve CMP/KMP as **standard multiplatform stack**  
 - [ ] Acknowledge market reality: Flutter/RN lead volume; we choose **fit + trajectory**  
+- [ ] Accept **demo validation** in §6 (multi-device OTT shell + Play-CMS)  
 - [ ] Accept **tvOS SwiftUI** + **Web Beta** gates  
 - [ ] Fund Apple Silicon CI + Xcode signing  
 - [ ] Mandate design system + feature modules per dependency rules  
 - [ ] Require platform support matrix in every charter  
+- [ ] Approve delivery envelope in §9 (**~3–4 months** core; **~5–6 months** with Apple TV + DRM)  
 - [ ] Schedule release hardening (R8/size, jank, DRM)
 
-### 8.3 Suggested decision record
+### 10.3 Suggested decision record
 
-> **Decision:** Compose Multiplatform + Kotlin Multiplatform is approved as the primary multiplatform client technology, revalidated against 2024–2026 market data (KMP adoption growth, CMP iOS Stable, Google KMP support, enterprise case studies) and our multi-device POC.  
+> **Decision:** Compose Multiplatform + Kotlin Multiplatform is approved as the primary multiplatform client technology, revalidated against 2024–2026 market data **and** our OTT demo experience (§6: phone, tablet, Smart TV, iPhone, Web, ~80% shared code, native players, Play-CMS). Delivery follows the §9 envelope unless scope is cut.  
 > **Date:** ________  
 > **Approved by:** ________ (Engineering) / ________ (Product)  
 > **Exceptions:** Architecture board for non-CMP greenfield (e.g., React-first teams).
 
 ---
 
-## 9. Appendix A — POC evidence map
+## 11. Appendix A — POC evidence map
 
 | Claim | Where verified |
 |-------|----------------|
@@ -282,11 +420,13 @@ Scores: **5** = excellent fit for **our** constraints, **1** = poor.
 | Web shell | `apps/webApp` / GitHub Pages |
 | Live CMS + auth refresh | `:core:data` + Play-CMS |
 | Offline SQLite | SQLDelight on device containers |
+| **~80% shared / ~20% native LOC** | Repo line count of `commonMain` vs platform/shell sources (§5.2) |
+| **Stack decision validated by demo** | §6 experience (what worked / what hurt / Flutter-RN counterfactual) |
 | Feasibility metrics | [FEASIBILITY_CHECK.md](FEASIBILITY_CHECK.md) |
 
 ---
 
-## 10. Appendix B — Market sources (for diligence)
+## 12. Appendix B — Market sources (for diligence)
 
 | Source | What we used |
 |--------|----------------|

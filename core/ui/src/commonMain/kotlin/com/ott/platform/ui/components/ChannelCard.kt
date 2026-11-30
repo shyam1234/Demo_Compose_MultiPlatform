@@ -217,31 +217,42 @@ fun ChannelCard(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = channel.title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White,
-            fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(width),
-        )
-        val subtitle = remember(channel.genres, channel.releaseYear, channel.assetType) {
-            listOfNotNull(
-                channel.releaseYear,
-                channel.genres.firstOrNull(),
-            ).joinToString(" · ")
-        }
-        if (subtitle.isNotEmpty()) {
+        // Metadata inset matches poster inset (focusHalo) so title lines up with artwork —
+        // standard OTT rail practice (Leanback / Prime / Google TV).
+        Column(
+            modifier = Modifier
+                .width(width)
+                .height(OttDimens.CardTitleHeight)
+                .padding(horizontal = focusHalo),
+        ) {
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = OttColors.OnSurfaceMuted,
+                text = channel.title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White,
+                fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(width),
+                modifier = Modifier.fillMaxWidth(),
             )
+            val subtitle = remember(channel.genres, channel.releaseYear, channel.assetType) {
+                listOfNotNull(
+                    channel.releaseYear,
+                    channel.genres.firstOrNull(),
+                ).joinToString(" · ")
+            }
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OttColors.OnSurfaceMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
