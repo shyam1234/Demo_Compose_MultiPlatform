@@ -15,4 +15,5 @@ actual fun platformCmsMenuDeviceType(): String =
     if (isIosPhoneFormFactor()) CmsDeviceType.IOS_MOBILE else CmsDeviceType.IOS_TABLET
 
 actual fun platformCmsMenuFallbackDeviceType(): String =
-    CmsDeviceType.menuFallbackDeviceType(isPhone = isIosPhoneFormFactor())
+    // Same form-factor only (no iOS → Android TV bleed).
+    if (isIosPhoneFormFactor()) CmsDeviceType.IOS_MOBILE else CmsDeviceType.IOS_TABLET

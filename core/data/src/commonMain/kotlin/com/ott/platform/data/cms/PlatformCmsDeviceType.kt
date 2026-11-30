@@ -1,10 +1,21 @@
 package com.ott.platform.data.cms
 
-/** Platform default for CMS menu / content `devicetype` query & filtering. */
+/**
+ * Platform default for CMS menu / content `devicetype` query & filtering.
+ *
+ * | Platform | Value |
+ * |---|---|
+ * | Android phone | `androidmobile` |
+ * | Android tablet | `androidtablet` |
+ * | Android TV | `androidtv` |
+ * | iPhone | `iosmobile` |
+ * | iPad | `iostablet` |
+ * | Web / Desktop | `web` |
+ */
 expect fun platformCmsMenuDeviceType(): String
 
 /**
- * Fallback CMS `devicetype` when the primary menu request fails or returns empty.
- * Phones → [CmsDeviceType.ANDROID_MOBILE]; all other form factors → [CmsDeviceType.ANDROID_TV].
+ * Same-form-factor synonym used by legacy callers. Menu fetch uses
+ * [CmsDeviceType.menuDeviceTypeCandidates] (aliases only — never cross-device).
  */
 expect fun platformCmsMenuFallbackDeviceType(): String

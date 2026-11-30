@@ -431,24 +431,28 @@ class CmsCatalogMapperTest {
         assertEquals(CmsDeviceType.ANDROID_MOBILE, CmsDeviceType.menuFallbackDeviceType(isPhone = true))
         assertEquals(CmsDeviceType.ANDROID_TV, CmsDeviceType.menuFallbackDeviceType(isPhone = false))
         assertEquals(
-            listOf(CmsDeviceType.ANDROID_MOBILE, CmsDeviceType.ANDROID_TV),
-            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.ANDROID_MOBILE, isPhone = true),
+            listOf(CmsDeviceType.ANDROID_MOBILE),
+            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.ANDROID_MOBILE),
         )
         assertEquals(
-            listOf(CmsDeviceType.IOS_MOBILE, CmsDeviceType.ANDROID_MOBILE, CmsDeviceType.ANDROID_TV),
-            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.IOS_MOBILE, isPhone = true),
+            listOf(CmsDeviceType.IOS_MOBILE),
+            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.IOS_MOBILE),
         )
         assertEquals(
-            listOf(CmsDeviceType.ANDROID_TABLET, CmsDeviceType.ANDROID_TV),
-            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.ANDROID_TABLET, isPhone = false),
+            listOf(CmsDeviceType.ANDROID_TABLET),
+            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.ANDROID_TABLET),
         )
         assertEquals(
-            listOf(CmsDeviceType.IOS_TABLET, CmsDeviceType.ANDROID_TV),
-            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.IOS_TABLET, isPhone = false),
+            listOf(CmsDeviceType.IOS_TABLET),
+            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.IOS_TABLET),
         )
         assertEquals(
-            listOf("web", CmsDeviceType.ANDROID_TV),
-            CmsDeviceType.menuDeviceTypeCandidates("web", isPhone = false),
+            listOf("web", CmsDeviceType.DESKTOP),
+            CmsDeviceType.menuDeviceTypeCandidates("web"),
+        )
+        assertEquals(
+            listOf(CmsDeviceType.ANDROID_TV, CmsDeviceType.ATV_OTT),
+            CmsDeviceType.menuDeviceTypeCandidates(CmsDeviceType.ANDROID_TV),
         )
         assertTrue(CmsDeviceType.matches(listOf("android"), CmsDeviceType.ANDROID_MOBILE))
         assertTrue(CmsDeviceType.matches(listOf(CmsDeviceType.ANDROID_MOBILE), "android"))

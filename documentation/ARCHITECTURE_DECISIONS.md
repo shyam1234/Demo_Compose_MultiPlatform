@@ -163,8 +163,8 @@
 
 **Consequences:**
 - New CMS menu tabs, layouts, rail styles (`Portrait`, `Landscape`, `Square`, `Banner`, `Top10`, `Grid`, `Mosaic`, `Editorial`, `discovery_dock`, thematic `rail_background_image`), and future `imagetype` artwork work without rewriting repository or parser code.
-- Thematic rails (`ContentShelfRow.ThematicShelfBody`) size the branded panel from CMS `Rail_Background_Image` aspect (`imagewidth`/`imageheight`, default `1840/346`) and render with `ContentScale.Fit` vertically centered so brand artwork (e.g. football / crest) is not cropped by the card overlay.
-- Discovery-dock child tabs are filtered by CMS `devicetype` for the active platform (iPhone → `iosmobile`); tabs missing that allow-list will not appear on that device.
+- Thematic / discovery-dock rails (`ContentShelfRow.ThematicShelfBody`) size the branded panel from CMS `Rail_Background_Image` aspect (`imagewidth`/`imageheight`, default `1840/346`) and render with `ContentScale.FillWidth` so the banner spans the full placeholder (no right-side letterbox); cards still start at 40% width.
+- Discovery-dock child tabs / rails / menus are filtered strictly by CMS `devicetype` for the active platform (`web`, `androidmobile`, `androidtablet`, `androidtv`/`atv_ott`, `iosmobile`, `iostablet`). Same-family aliases only (e.g. `androidtv`↔`atv_ott`); no phone↔TV↔web catalog bleed.
 - See [API.md](API.md) for full API contracts and team ownership roles.
 
 ---

@@ -20,28 +20,18 @@ class CmsCatalogRemoteDataSource(
 ) {
     /**
      * Device type used for content filtering / image mapping after the last successful menu load.
-     * Updated when menu falls back so rails match the catalog that actually loaded.
+     * Updated when a same-family menu alias succeeds (e.g. `androidtv` → `atv_ott`).
      */
     var effectiveDeviceType: String = config.menuDeviceType
         private set
 
-    private fun isPhoneFormFactor(): Boolean =
-        CmsDeviceType.sameDevice(
-            platformCmsMenuFallbackDeviceType(),
-            CmsDeviceType.ANDROID_MOBILE,
-        )
-
     /**
-     * Content may be tagged for a fallback catalog (e.g. phone loads `androidtv` menu while
-     * primary is `iosmobile` / `androidmobile`). Accept any candidate for the form factor.
+     * Rails / layouts / dock tabs must match [effectiveDeviceType] only (plus CMS aliases
+     * like `androidtv`↔`atv_ott`). Cross-form-factor catalogs are never accepted.
      */
     fun matchesDevice(allowedDevices: List<String>): Boolean {
         if (config.deviceTypeOptOut) return true
-        val candidates = CmsDeviceType.menuDeviceTypeCandidates(
-            primary = effectiveDeviceType,
-            isPhone = isPhoneFormFactor(),
-        )
-        return candidates.any { CmsDeviceType.matches(allowedDevices, it) }
+        return CmsDeviceType.matches(allowedDevices, effectiveDeviceType)
     }
 
     /** Clear auth + device state so a retry after reconnect does a fresh login/menu resolve. */
@@ -51,11 +41,11 @@ class CmsCatalogRemoteDataSource(
     }
 
     /**
-     * When serving a cached menu without re-running [fetchMenu], keep the platform primary
-     * device type. [matchesDevice] still accepts fallback candidates (e.g. androidtv).
+     * When serving a cached menu without re-running [fetchMenu], keep the configured
+     * customer/platform device type (not a cross-device platform guess).
      */
     fun alignEffectiveDeviceTypeForCachedCatalog() {
-        effectiveDeviceType = platformCmsMenuDeviceType().ifBlank { config.menuDeviceType }
+        effectiveDeviceType = config.menuDeviceType.ifBlank { platformCmsMenuDeviceType() }
     }
 
     /**
@@ -68,24 +58,21 @@ class CmsCatalogRemoteDataSource(
     }
 
     /**
-     * Loads the CMS menu, trying [deviceType] then platform fallbacks until a non-empty menu
-     * is returned. Phones: primary → androidmobile → androidtv. Others: primary → androidtv.
+     * Loads the CMS menu for [deviceType], trying only same-family aliases
+     * (e.g. `androidtv`/`atv_ott`, `web`/`desktop`) — never phone↔TV↔tablet↔web.
      */
     suspend fun fetchMenu(
         deviceType: String = config.menuDeviceType,
         languageCode: String = config.langCode,
     ): List<AppMenuItem> {
-        val candidates = CmsDeviceType.menuDeviceTypeCandidates(
-            primary = deviceType,
-            isPhone = isPhoneFormFactor(),
-        )
+        val candidates = CmsDeviceType.menuDeviceTypeCandidates(primary = deviceType)
         var lastError: Throwable? = null
         for ((index, candidate) in candidates.withIndex()) {
             try {
                 val items = fetchMenuOnce(deviceType = candidate, languageCode = languageCode)
                 if (items.isNotEmpty()) {
                     if (index > 0) {
-                        logger.i(TAG, "Menu loaded via fallback deviceType=$candidate")
+                        logger.i(TAG, "Menu loaded via same-family deviceType=$candidate")
                     }
                     effectiveDeviceType = candidate
                     return items
@@ -96,7 +83,7 @@ class CmsCatalogRemoteDataSource(
                 logger.w(
                     TAG,
                     "Menu failed for deviceType=$candidate (${t.message})" +
-                        if (index < candidates.lastIndex) "; trying next fallback" else "",
+                        if (index < candidates.lastIndex) "; trying next same-family alias" else "",
                 )
             }
         }

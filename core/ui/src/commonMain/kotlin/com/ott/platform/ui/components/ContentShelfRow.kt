@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -174,7 +173,7 @@ private fun ThematicShelf(
 
 /**
  * Thematic / branded rail matching the discovery-dock design:
- * - CMS background (logo) pinned to the left, fully visible
+ * - CMS background fills the full rail placeholder width (no right-side letterbox)
  * - Cards start at 40% of the rail width so they never cover the logo at rest
  * - Card + metadata vertically centered in the main rail panel
  * - Focus restores last focused card in the rail (focusRestorer); first card on first entry
@@ -203,8 +202,8 @@ private fun ThematicShelfBody(
     val focusInset = if (isTv) 16.dp else 12.dp
     // Cards + metadata need at least this much vertical room inside the panel.
     val cardsBlockHeight = cardHeight + OttDimens.CardTitleHeight + verticalInset * 2
-    // CMS Rail_Background_Image is a wide banner (e.g. 1840×346). Prefer that aspect so
-    // Fit never crops brand art (football / crest); grow taller if cards need more room.
+    // CMS Rail_Background_Image is a wide banner (e.g. 1840×346). Size the panel so a
+    // full-width FillWidth render has enough height; grow taller if cards need more room.
     val bgAspect = shelf.backgroundImageAspectRatio
         ?.takeIf { it > 0.1f }
         ?: OttDimens.ThematicRailDefaultAspect
@@ -243,8 +242,7 @@ private fun ThematicShelfBody(
                 .height(railHeight)
                 .graphicsLayer { clip = false },
         ) {
-            // Background panel — blue chrome fills the rail; banner art is aspect-fit and
-            // vertically centered so football / crest never crop when cards make the rail taller.
+            // Background panel — banner fills the full placeholder width (no right gap).
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -253,20 +251,15 @@ private fun ThematicShelfBody(
                     .background(Color(0xFF0B2748).copy(alpha = 0.92f)),
             ) {
                 if (!shelf.backgroundImageUrl.isNullOrBlank()) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .fillMaxWidth()
-                            .aspectRatio(bgAspect),
-                    ) {
-                        RemoteImage(
-                            url = shelf.backgroundImageUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            alignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                    RemoteImage(
+                        url = shelf.backgroundImageUrl,
+                        contentDescription = null,
+                        // FillWidth spans edge-to-edge; may clip top/bottom when panel is short,
+                        // but never letterboxes empty space on the right.
+                        contentScale = ContentScale.FillWidth,
+                        alignment = Alignment.CenterStart,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
                 // Keep left brand zone clear; darken only from the card start (~40%) onward.
                 Box(

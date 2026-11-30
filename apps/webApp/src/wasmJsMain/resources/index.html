@@ -46,8 +46,8 @@
 </head>
 <body>
 <div id="ott-video-layer">
-    <video id="ott-video" playsinline autoplay></video>
-    <!-- loop is intentionally off; splash and VOD wait for ended -->
+    <video id="ott-video" playsinline autoplay muted></video>
+    <!-- muted enables autoplay for splash; loop stays off -->
 </div>
 <div id="ott-compose-root"></div>
 
@@ -139,23 +139,42 @@
             errorMessage = "Browser blocked or failed to load stream (CORS / mixed-content / offline stream).";
         });
 
+        function resolveMediaUrl(url) {
+            if (!url) return url;
+            if (/^(https?:|blob:|data:)/i.test(url)) return url;
+            // Res.getUri may return "/composeResources/…" which 404s on GitHub project Pages.
+            // Resolve against the current app directory instead of the host root.
+            const base = document.baseURI ||
+                (location.origin + location.pathname.replace(/\/[^/]*$/, "/"));
+            const relative = String(url).replace(/^\//, "");
+            try {
+                return new URL(relative, base).href;
+            } catch (_) {
+                return relative;
+            }
+        }
+
         window.__ottWebPlayer = {
             prepare(url) {
                 cleanupHls();
                 status = "buffering";
                 errorMessage = "";
                 video.loop = false;
+                // Muted autoplay is required for splash (and cold-start) without a user gesture.
+                video.muted = true;
+                video.playsInline = true;
                 try { video.pause(); } catch (_) {}
                 video.removeAttribute("src");
                 video.load();
 
-                if (!url) {
+                const resolved = resolveMediaUrl(url);
+                if (!resolved) {
                     status = "error";
                     errorMessage = "Empty stream URL";
                     return;
                 }
 
-                const isHls = url.toLowerCase().includes(".m3u8");
+                const isHls = resolved.toLowerCase().includes(".m3u8");
                 if (isHls && window.Hls && window.Hls.isSupported()) {
                     hls = new window.Hls({ enableWorker: true });
                     hls.on(window.Hls.Events.ERROR, (_, data) => {
@@ -164,24 +183,34 @@
                             errorMessage = "HLS playback failed (" + (data.details || data.type || "CORS/network") + ")";
                         }
                     });
-                    hls.loadSource(url);
+                    hls.loadSource(resolved);
                     hls.attachMedia(video);
                 } else {
-                    video.src = url;
+                    video.src = resolved;
                 }
                 // Auto-start (splash + VOD); play() is also called from Kotlin.
                 const p = video.play();
                 if (p && typeof p.catch === "function") {
-                    p.catch(() => { /* autoplay may be blocked until user gesture */ });
+                    p.catch(function () {
+                        status = "paused";
+                    });
                 }
             },
             play() {
                 if (status === "error") return;
                 video.loop = false;
+                // Prefer unmuted after an explicit play (post-splash / user navigation).
+                video.muted = false;
                 const p = video.play();
                 if (p && typeof p.catch === "function") {
-                    p.catch(() => {
-                        status = "paused";
+                    p.catch(function () {
+                        video.muted = true;
+                        const retry = video.play();
+                        if (retry && typeof retry.catch === "function") {
+                            retry.catch(function () { status = "paused"; });
+                        } else {
+                            status = "paused";
+                        }
                     });
                 }
             },

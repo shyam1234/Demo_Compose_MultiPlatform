@@ -65,18 +65,20 @@ object CmsCatalogMapper {
     }
 
     /**
-     * Maps the CMS Menu API payload as-is.
+     * Maps the CMS Menu API payload.
      *
-     * Device scoping is owned by `GET /v1/menu?devicetype=…` — this mapper does **not**
-     * re-filter groups client-side. Only unpublished groups (`publish_now == 0`) are skipped.
-     * Titles, icons, deeplinks, and L2 children come exclusively from the response.
+     * Primary device scoping is `GET /v1/menu?devicetype=…`. As a safety net, menu groups
+     * whose `devicetype` allow-list excludes [deviceType] are dropped client-side.
+     * Unpublished groups (`publish_now == 0`) are skipped.
      */
     fun mapMenu(
         response: CmsMenuResponseDto,
         baseUrl: String = CmsConfig.DEFAULT_BASE_URL,
-        @Suppress("UNUSED_PARAMETER") deviceType: String = platformCmsMenuDeviceType(),
+        deviceType: String = platformCmsMenuDeviceType(),
     ): List<AppMenuItem> {
-        val groups = response.results.filter { it.publishNow != 0 }
+        val groups = response.results.filter { group ->
+            group.publishNow != 0 && CmsDeviceType.matches(group.deviceType, deviceType)
+        }
         return groups.flatMap { group ->
             group.menuL1.mapNotNull { l1 ->
                 val title = l1.menuL1Title.trim()

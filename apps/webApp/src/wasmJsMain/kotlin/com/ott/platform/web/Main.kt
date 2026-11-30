@@ -15,9 +15,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.configureWebResources
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    // GitHub Pages serves under /Demo_Compose_MultiPlatform/ — absolute "/composeResources/…"
+    // paths 404. Force relative URLs so Res.getUri / readBytes resolve under the app base.
+    configureWebResources {
+        resourcePathMapping { path ->
+            val cleaned = path.trim().trimStart('/')
+            "./$cleaned"
+        }
+    }
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     scope.launch {
         val customer = BrandConfigLoader.loadActiveCustomer()

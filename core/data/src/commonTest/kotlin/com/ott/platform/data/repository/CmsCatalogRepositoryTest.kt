@@ -4,7 +4,6 @@ import com.ott.platform.data.cms.CmsAuthManager
 import com.ott.platform.data.cms.CmsCatalogRemoteDataSource
 import com.ott.platform.data.cms.CmsConfig
 import com.ott.platform.data.cms.CmsDeviceType
-import com.ott.platform.data.cms.platformCmsMenuFallbackDeviceType
 import com.ott.platform.database.CachedLayout
 import com.ott.platform.database.CatalogLocalDataSource
 import com.ott.platform.domain.model.AppMenuItem
@@ -405,10 +404,11 @@ class CmsCatalogRepositoryTest {
     }
 
     @Test
-    fun `retries menu with platform fallback when primary is empty or errors`() = runTest {
-        val primary = "web"
-        val fallback = platformCmsMenuFallbackDeviceType()
-        assertTrue(!CmsDeviceType.sameDevice(primary, fallback))
+    fun `retries menu with same-family alias when primary is empty or errors`() = runTest {
+        val primary = CmsDeviceType.ANDROID_TV
+        val alias = CmsDeviceType.ATV_OTT
+        assertTrue(CmsDeviceType.isTvDeviceType(primary))
+        assertTrue(CmsDeviceType.isTvDeviceType(alias))
 
         val requestedDeviceTypes = mutableListOf<String>()
         var loginCalls = 0
@@ -436,7 +436,7 @@ class CmsCatalogRepositoryTest {
                                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
                             )
                         }
-                        CmsDeviceType.sameDevice(deviceType, fallback) -> {
+                        CmsDeviceType.sameDevice(deviceType, alias) -> {
                             respond(
                                 content = """
                                     {
@@ -448,7 +448,7 @@ class CmsCatalogRepositoryTest {
                                           "menuL1": [
                                             {
                                               "menuL1Id": "tv_home",
-                                              "menuL1Title": "Fallback Home",
+                                              "menuL1Title": "Alias Home",
                                               "menuL1DeeplinkUrl": "layout_home"
                                             }
                                           ]
@@ -461,7 +461,6 @@ class CmsCatalogRepositoryTest {
                             )
                         }
                         else -> {
-                            // Second scenario below uses an error for primary.
                             respond(
                                 content = """{"detail":"boom"}""",
                                 status = HttpStatusCode.InternalServerError,
@@ -480,13 +479,13 @@ class CmsCatalogRepositoryTest {
         val remote = CmsCatalogRemoteDataSource(client, auth, noOpLogger, config)
         val repo = CmsCatalogRepository(remote = remote, logger = noOpLogger)
 
-        val emptyThenFallback = repo.getMenu()
-        assertIs<OttResult.Success<List<AppMenuItem>>>(emptyThenFallback)
-        assertEquals(listOf("Fallback Home"), emptyThenFallback.data.map { it.title })
-        assertEquals(fallback, remote.effectiveDeviceType)
-        assertEquals(listOf(primary, fallback), requestedDeviceTypes)
+        val emptyThenAlias = repo.getMenu()
+        assertIs<OttResult.Success<List<AppMenuItem>>>(emptyThenAlias)
+        assertEquals(listOf("Alias Home"), emptyThenAlias.data.map { it.title })
+        assertEquals(alias, remote.effectiveDeviceType)
+        assertEquals(listOf(primary, alias), requestedDeviceTypes)
 
-        // Error path: new remote so primary fails hard, then fallback succeeds.
+        // Error path: primary fails hard, then same-family alias succeeds.
         requestedDeviceTypes.clear()
         val errorEngine = MockEngine { request ->
             val url = request.url.toString()
@@ -519,7 +518,7 @@ class CmsCatalogRepositoryTest {
                                       "menuL1": [
                                         {
                                           "menuL1Id": "tv_home",
-                                          "menuL1Title": "Error Fallback Home",
+                                          "menuL1Title": "Error Alias Home",
                                           "menuL1DeeplinkUrl": "layout_home"
                                         }
                                       ]
@@ -539,11 +538,11 @@ class CmsCatalogRepositoryTest {
         val errorAuth = CmsAuthManager(errorClient, noOpLogger, config)
         val errorRemote = CmsCatalogRemoteDataSource(errorClient, errorAuth, noOpLogger, config)
         val errorRepo = CmsCatalogRepository(remote = errorRemote, logger = noOpLogger)
-        val errorThenFallback = errorRepo.getMenu()
-        assertIs<OttResult.Success<List<AppMenuItem>>>(errorThenFallback)
-        assertEquals(listOf("Error Fallback Home"), errorThenFallback.data.map { it.title })
-        assertEquals(fallback, errorRemote.effectiveDeviceType)
-        assertEquals(listOf(primary, fallback), requestedDeviceTypes)
+        val errorThenAlias = errorRepo.getMenu()
+        assertIs<OttResult.Success<List<AppMenuItem>>>(errorThenAlias)
+        assertEquals(listOf("Error Alias Home"), errorThenAlias.data.map { it.title })
+        assertEquals(alias, errorRemote.effectiveDeviceType)
+        assertEquals(listOf(primary, alias), requestedDeviceTypes)
         assertTrue(loginCalls >= 1)
     }
 
