@@ -89,6 +89,77 @@ class BrandConfigLoaderTest {
     }
 
     @Test
+    fun `teplay bundled files splash source is preserved`() {
+        val json = """
+            {
+              "defaultCustomerId": "teplay",
+              "customers": [
+                {
+                  "id": "teplay",
+                  "enabled": true,
+                  "packageName": "com.cmsdemo.teplay",
+                  "branding": {
+                    "brandName": "OTT",
+                    "splash": {
+                      "type": "video",
+                      "source": "files/tata_elxsi_splash.mp4",
+                      "posterSource": "compose:splash_ott",
+                      "durationMs": 10000,
+                      "title": "OTT Platform"
+                    }
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        val active = BrandConfigLoader.resolveActiveCustomer(json)
+        assertEquals("teplay", active.id)
+        assertEquals(SplashMediaType.Video, active.splash.type)
+        assertEquals("files/tata_elxsi_splash.mp4", active.splash.source)
+        assertEquals(10000, active.splash.durationMs)
+    }
+
+    @Test
+    fun `appLogo responsive sources are parsed for home brand mark`() {
+        val json = """
+            {
+              "defaultCustomerId": "teplay",
+              "customers": [
+                {
+                  "id": "teplay",
+                  "enabled": true,
+                  "branding": {
+                    "brandName": "Tata Elxsi",
+                    "appLogo": {
+                      "type": "image",
+                      "source": "compose:tata_elxsi_logo_640w",
+                      "sources": {
+                        "320": "compose:tata_elxsi_logo_320w",
+                        "640": "compose:tata_elxsi_logo_640w",
+                        "1280": "compose:tata_elxsi_logo_1280w"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        val active = BrandConfigLoader.resolveActiveCustomer(json)
+        assertEquals("Tata Elxsi", active.brandName)
+        assertEquals("compose:tata_elxsi_logo_640w", active.appLogoSource)
+        assertEquals(3, active.appLogoSources.size)
+        assertEquals("compose:tata_elxsi_logo_320w", active.appLogoSources[320])
+        assertEquals(
+            "compose:tata_elxsi_logo_640w",
+            pickClosestLogoSource(500, active.appLogoSources, active.appLogoSource),
+        )
+        assertEquals(
+            "compose:tata_elxsi_logo_1280w",
+            pickClosestLogoSource(2000, active.appLogoSources, active.appLogoSource),
+        )
+    }
+
+    @Test
     fun `disabled default falls back to first enabled customer`() {
         val json = """
             {

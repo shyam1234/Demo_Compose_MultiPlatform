@@ -8,16 +8,23 @@
       "enabled": true,
       "packageName": "com.cmsdemo.teplay",
       "branding": {
-        "brandName": "OTT",
+        "brandName": "Tata Elxsi",
         "appLogo": {
           "type": "image",
-          "source": "compose:splash_ott"
+          "source": "compose:tata_elxsi_logo_640w",
+          "sources": {
+            "320": "compose:tata_elxsi_logo_320w",
+            "480": "compose:tata_elxsi_logo_480w",
+            "640": "compose:tata_elxsi_logo_640w",
+            "960": "compose:tata_elxsi_logo_960w",
+            "1280": "compose:tata_elxsi_logo_1280w"
+          }
         },
         "splash": {
-          "type": "image",
-          "source": "compose:splash_ott",
+          "type": "video",
+          "source": "files/tata_elxsi_splash.mp4",
           "posterSource": "compose:splash_ott",
-          "durationMs": 3000,
+          "durationMs": 10000,
           "backgroundColor": "#000000",
           "title": "OTT Platform",
           "subtitle": "Streaming demo"

@@ -32,6 +32,11 @@ data class CustomerConfigDto(
 @Serializable
 data class BrandingConfigDto(
     val brandName: String = "OTT",
+    /**
+     * Home / chrome brand mark (Netflix-style top-left logo).
+     * Prefer WebP via `compose:<drawable>` (e.g. `compose:tata_elxsi_logo_640w`).
+     * Optional [MediaAssetDto.sources] map width→source for responsive picks.
+     */
     val appLogo: MediaAssetDto = MediaAssetDto(type = "image", source = "compose:splash_ott"),
     val splash: SplashConfigDto = SplashConfigDto(),
     val theme: ThemeConfigDto = ThemeConfigDto(),
@@ -40,9 +45,13 @@ data class BrandingConfigDto(
 /**
  * Splash media: [type] is `image` (static png/jpg/webp), `gif`, or `video` (mp4 / HLS).
  * [source] may be:
- * - `compose:<drawableName>` — bundled Compose resource (e.g. `compose:splash_ott`)
+ * - `compose:<drawableName>` — bundled Compose drawable (e.g. `compose:splash_ott`)
+ * - `files/<name>` — bundled Compose resource file (e.g. `files/tata_elxsi_splash.mp4`)
  * - absolute `http(s)://` URL
  * - relative CMS / CDN path
+ *
+ * For `video`, [durationMs] is a safety timeout only; splash waits until playback ends
+ * (no loop) and then navigates away.
  */
 @Serializable
 data class SplashConfigDto(
@@ -59,7 +68,14 @@ data class SplashConfigDto(
 @Serializable
 data class MediaAssetDto(
     val type: String = "image",
+    /** Default / fallback asset (`compose:name`, `http(s)://`, or `files/...`). */
     val source: String = "compose:splash_ott",
+    /**
+     * Optional responsive variants keyed by design width in px
+     * (e.g. `"320"`, `"640"`, `"1280"` → `compose:tata_elxsi_logo_320w`).
+     * Runtime picks the closest entry for the current window width.
+     */
+    val sources: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -128,6 +144,8 @@ data class ActiveCustomerConfig(
     val splash: ResolvedSplash,
     val theme: ThemeConfigDto,
     val appLogoSource: String,
+    /** Responsive logo sources: design width px → asset source string. */
+    val appLogoSources: Map<Int, String> = emptyMap(),
     val features: FeatureFlagsDto,
     val debug: DebugConfigDto,
     val cmsBaseUrl: String?,
@@ -155,6 +173,7 @@ data class ActiveCustomerConfig(
             ),
             theme = ThemeConfigDto(),
             appLogoSource = "compose:splash_ott",
+            appLogoSources = emptyMap(),
             features = FeatureFlagsDto(),
             debug = DebugConfigDto(),
             cmsBaseUrl = null,
@@ -198,6 +217,11 @@ fun CustomerConfigDto.toActive(): ActiveCustomerConfig = ActiveCustomerConfig(
     ),
     theme = branding.theme,
     appLogoSource = branding.appLogo.source,
+    appLogoSources = branding.appLogo.sources.mapNotNull { (key, value) ->
+        val width = key.trim().toIntOrNull() ?: return@mapNotNull null
+        val src = value.trim()
+        if (width <= 0 || src.isEmpty()) null else width to src
+    }.toMap(),
     features = features,
     debug = debug,
     cmsBaseUrl = cms.baseUrl,

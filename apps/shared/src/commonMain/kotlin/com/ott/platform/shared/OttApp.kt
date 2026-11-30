@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -41,6 +42,7 @@ import com.ott.platform.feature.search.impl.SearchRoute
 import com.ott.platform.feature.watchlist.impl.WatchlistRoute
 import com.ott.platform.navigation.OttRoutes
 import com.ott.platform.shared.branding.ActiveCustomerConfig
+import com.ott.platform.shared.branding.CustomerBrandMark
 import com.ott.platform.shared.branding.LocalActiveCustomer
 import com.ott.platform.shared.branding.ProvideCustomerBrand
 import com.ott.platform.ui.components.OttBottomMenu
@@ -169,6 +171,9 @@ fun OttApp(
                         items = tvTopTabs,
                         selectedId = selectedMenuItemId,
                         brand = brandName,
+                        brandContent = {
+                            CustomerBrandMark(height = 32.dp, maxWidth = 200.dp)
+                        },
                         isTv = true,
                         onItemSelected = ::navigateToTab,
                         onSearchClick = searchMenuItem?.let { item ->
@@ -176,6 +181,10 @@ fun OttApp(
                         },
                     )
                     showPhoneChrome -> OttPhoneTopBar(
+                        brand = brandName,
+                        brandContent = {
+                            CustomerBrandMark(height = 28.dp, maxWidth = 168.dp)
+                        },
                         subtitle = activeCmsItem?.title?.takeIf { it.isNotBlank() && it != "Home" },
                     )
                 }

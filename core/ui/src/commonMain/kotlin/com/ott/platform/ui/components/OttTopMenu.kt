@@ -71,6 +71,7 @@ fun OttTopMenu(
     onItemSelected: (OttMenuItem) -> Unit,
     modifier: Modifier = Modifier,
     brand: String = "OTT",
+    brandContent: (@Composable () -> Unit)? = null,
     isTv: Boolean = false,
     onSearchClick: (() -> Unit)? = null,
 ) {
@@ -85,13 +86,17 @@ fun OttTopMenu(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = brand,
-            style = MaterialTheme.typography.titleLarge,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.testTag("ott_brand"),
-        )
+        if (brandContent != null) {
+            brandContent()
+        } else {
+            Text(
+                text = brand,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("ott_brand"),
+            )
+        }
         Spacer(Modifier.width(12.dp))
         // Single focusGroup/restorer — nested restorers caused double menu chrome on web.
         LazyRow(

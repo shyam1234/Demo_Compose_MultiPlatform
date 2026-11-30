@@ -47,6 +47,7 @@
 <body>
 <div id="ott-video-layer">
     <video id="ott-video" playsinline autoplay></video>
+    <!-- loop is intentionally off; splash and VOD wait for ended -->
 </div>
 <div id="ott-compose-root"></div>
 
@@ -143,6 +144,7 @@
                 cleanupHls();
                 status = "buffering";
                 errorMessage = "";
+                video.loop = false;
                 try { video.pause(); } catch (_) {}
                 video.removeAttribute("src");
                 video.load();
@@ -167,9 +169,15 @@
                 } else {
                     video.src = url;
                 }
+                // Auto-start (splash + VOD); play() is also called from Kotlin.
+                const p = video.play();
+                if (p && typeof p.catch === "function") {
+                    p.catch(() => { /* autoplay may be blocked until user gesture */ });
+                }
             },
             play() {
                 if (status === "error") return;
+                video.loop = false;
                 const p = video.play();
                 if (p && typeof p.catch === "function") {
                     p.catch(() => {

@@ -47,7 +47,7 @@ class AvPlayerEngine : PlayerEngine {
 
     override fun prepare(media: MediaItem) {
         clearObservers()
-        val url = NSURL.URLWithString(media.streamUrl)
+        val url = resolvePlaybackUrl(media.streamUrl)
         if (url == null) {
             _state.update {
                 it.copy(
@@ -146,5 +146,20 @@ class AvPlayerEngine : PlayerEngine {
     private fun clearObservers() {
         endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
         endObserver = null
+    }
+
+    private fun resolvePlaybackUrl(raw: String): NSURL? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        // Bundled Compose resource URIs may be absolute file paths without a scheme.
+        if (trimmed.startsWith("/")) {
+            return NSURL.fileURLWithPath(trimmed)
+        }
+        return NSURL.URLWithString(trimmed)
+            ?: if (trimmed.startsWith("file:", ignoreCase = true)) {
+                NSURL.fileURLWithPath(trimmed.removePrefix("file://").removePrefix("file:"))
+            } else {
+                null
+            }
     }
 }

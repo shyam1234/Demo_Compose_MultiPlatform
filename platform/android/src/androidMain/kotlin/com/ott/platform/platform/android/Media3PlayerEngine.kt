@@ -3,6 +3,7 @@ package com.ott.platform.platform.android
 import android.content.Context
 import androidx.media3.common.MediaItem as ExoMediaItem
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -75,11 +76,14 @@ class Media3PlayerEngine(
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(15_000)
+        // DefaultDataSource also serves local / asset / content URIs (bundled splash MP4).
+        val dataSourceFactory = DefaultDataSource.Factory(appContext, httpFactory)
 
         return ExoPlayer.Builder(appContext)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .build()
             .also {
+                it.repeatMode = Player.REPEAT_MODE_OFF
                 it.addListener(listener)
                 released = false
             }
@@ -104,6 +108,7 @@ class Media3PlayerEngine(
         }
         val exo = ensurePlayer(media.userAgent)
         _state.update { it.copy(media = media, status = PlayerStatus.Buffering, errorMessage = null) }
+        exo.repeatMode = Player.REPEAT_MODE_OFF
         exo.setMediaItem(ExoMediaItem.fromUri(media.streamUrl))
         exo.prepare()
         exo.playWhenReady = true
