@@ -249,8 +249,8 @@ private fun ThematicShelfBody(
         val panelInnerHeight = maxOf(contentBlockHeight, bgArtHeight)
         val railHeight = panelInnerHeight + focusInset * 2
 
+        // Exact fraction only — no extra dp gap past the brand gutter.
         val logoGutter = panelWidth * cardStartFraction
-        val cardStartGap = if (isTv) 16.dp else 10.dp
 
         Box(
             modifier = Modifier
@@ -306,7 +306,7 @@ private fun ThematicShelfBody(
                     isTv = isTv,
                     listState = listState,
                     contentPadding = PaddingValues(
-                        start = cardStartGap,
+                        start = 0.dp,
                         end = innerPad + if (isTv) 12.dp else 8.dp,
                         top = contentPad,
                         bottom = contentPad,

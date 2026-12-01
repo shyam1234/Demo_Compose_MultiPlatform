@@ -78,8 +78,8 @@ object OttDimens {
      * so CMS `rail_background_image` logo + season title stay fully visible.
      */
     const val ThematicCardStartFraction = 0.40f
-    /** Phone/tablet: leave more brand art visible before the card row. */
-    const val PhoneThematicCardStartFraction = 0.65f
+    /** Phone/tablet: same 40% brand gutter as TV. */
+    const val PhoneThematicCardStartFraction = 0.40f
     /**
      * CMS `Rail_Background_Image` assets are wide banners (e.g. Premier League 1840×346).
      * Used when the rail does not carry explicit image width/height.
