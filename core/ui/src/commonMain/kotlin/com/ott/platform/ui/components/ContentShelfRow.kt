@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ott.platform.designsystem.OttColors
@@ -177,12 +178,11 @@ private fun ThematicShelf(
  * Height is driven by **content first** (poster + title/subtitle). CMS banner aspect is only
  * a floor on wide screens — never a ceiling that shrinks phone/tablet rails or clips metadata.
  *
- * Background art uses uniform [ContentScale.Crop] + [Alignment.CenterStart]:
- * - no vertical/horizontal stretch
+ * Background art uses [ContentScale.Crop] + [Alignment.CenterStart] (last-commit TV):
+ * - panel is vertically inset by focusInset; Crop fills that panel
  * - left brand/logo stays visible
- * - art always covers the full placeholder (including the trailing edge)
  *
- * Cards start at 40% width; focus restores last focused card (focusRestorer).
+ * Cards start after [OttDimens.ThematicCardStartFraction] / phone override.
  */
 @Composable
 private fun ThematicShelfBody(
@@ -209,8 +209,8 @@ private fun ThematicShelfBody(
         ShelfCardStyle.Banner -> if (isTv) OttDimens.TvBannerCardHeight else OttDimens.BannerCardHeight
         ShelfCardStyle.Landscape -> if (isTv) OttDimens.TvCardHeight else OttDimens.CardHeight
     }
-    // Match ChannelCard focusHalo so rings stay inside the rail slot.
-    val focusInset = if (isTv) 16.dp else 12.dp
+    // Ring breathing room outside the clipped BG panel (not painted as empty BG).
+    val focusInset = if (isTv) OttDimens.TvThematicFocusInset else OttDimens.PhoneThematicFocusInset
     // In-panel padding around the card column (poster + metadata).
     val contentPad = if (isTv) 18.dp else 14.dp
     // LazyRow clips children — rail height must fit poster + metadata or titles are cut.
@@ -218,6 +218,11 @@ private fun ThematicShelfBody(
     val bgAspect = shelf.backgroundImageAspectRatio
         ?.takeIf { it > 0.1f }
         ?: OttDimens.ThematicRailDefaultAspect
+    val cardStartFraction = if (isTv) {
+        OttDimens.ThematicCardStartFraction
+    } else {
+        OttDimens.PhoneThematicCardStartFraction
+    }
 
     if (showTitle) {
         ShelfTitle(
@@ -236,16 +241,15 @@ private fun ThematicShelfBody(
             .padding(start = horizontal)
             .graphicsLayer { clip = false }
             .focusGroup()
-            .focusRestorer()
             .testTag("thematic_container_${shelf.id}"),
     ) {
         val panelWidth = maxWidth
         val bgArtHeight = panelWidth / bgAspect
-        // Content floor (phone/tablet) + CMS art floor (wide TV). Never shrink below content.
+        // Content floor + CMS art floor. focusInset matches last-commit TV ring room.
         val panelInnerHeight = maxOf(contentBlockHeight, bgArtHeight)
         val railHeight = panelInnerHeight + focusInset * 2
 
-        val logoGutter = panelWidth * OttDimens.ThematicCardStartFraction
+        val logoGutter = panelWidth * cardStartFraction
         val cardStartGap = if (isTv) 16.dp else 10.dp
 
         Box(
@@ -254,6 +258,7 @@ private fun ThematicShelfBody(
                 .height(railHeight)
                 .graphicsLayer { clip = false },
         ) {
+            // Last-commit TV: BG inset by focusInset, Crop fills that panel edge-to-edge.
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -265,9 +270,6 @@ private fun ThematicShelfBody(
                     RemoteImage(
                         url = shelf.backgroundImageUrl,
                         contentDescription = null,
-                        // Uniform scale to cover the placeholder — no stretch. CenterStart
-                        // keeps the CMS logo; trailing source pixels may clip on tall/narrow
-                        // panels so the placeholder itself stays fully filled edge-to-edge.
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.CenterStart,
                         modifier = Modifier.fillMaxSize(),
@@ -280,7 +282,7 @@ private fun ThematicShelfBody(
                             Brush.horizontalGradient(
                                 colorStops = arrayOf(
                                     0.0f to Color.Transparent,
-                                    OttDimens.ThematicCardStartFraction to Color.Transparent,
+                                    cardStartFraction to Color.Transparent,
                                     0.52f to Color(0x18081C36),
                                     0.70f to Color(0x44050F1E),
                                     1.0f to Color(0x77050F1E),
@@ -329,15 +331,12 @@ private fun StandardShelf(
         modifier = modifier
             .fillMaxWidth()
             .focusGroup()
-            .focusRestorer()
             .testTag("shelf_${shelf.id}"),
     ) {
-        Text(
-            text = shelf.title,
-            style = if (isTv) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
-            color = OttColors.OnSurface,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = horizontal),
+        ShelfTitle(
+            title = shelf.title,
+            isTv = isTv,
+            horizontal = horizontal,
         )
         ShelfItemsRow(
             shelf = shelf,
@@ -359,6 +358,9 @@ private fun ShelfTitle(
         style = if (isTv) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
         color = if (accent) OttColors.AccentSoft else OttColors.OnSurface,
         fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(horizontal = horizontal),
     )
 }

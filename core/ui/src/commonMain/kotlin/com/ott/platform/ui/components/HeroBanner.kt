@@ -86,12 +86,13 @@ fun HeroBannerCarousel(
             )
         }
         if (channels.size > 1) {
+            // Phone: sit above the CTA row (~32 pad + pill + spacer). TV: trailing corner.
             Row(
                 modifier = Modifier
                     .align(if (isTv) Alignment.BottomEnd else Alignment.BottomCenter)
                     .padding(
                         end = if (isTv) OttDimens.ScreenPadding else 0.dp,
-                        bottom = if (isTv) 20.dp else 10.dp,
+                        bottom = if (isTv) 20.dp else 76.dp,
                     ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

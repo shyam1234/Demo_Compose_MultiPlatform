@@ -56,16 +56,30 @@ object OttDimens {
      * Must stay in sync with `ChannelCard` metadata so thematic rails don't clip text.
      */
     val CardTitleHeight = 48.dp
-    val HeroHeight = 230.dp
+    val HeroHeight = 320.dp
     val TvHeroHeight = 400.dp
+    /** Last-commit TV leanback ring weight. */
     val FocusBorder = 4.dp
     val RowGap = 20.dp
     val PhoneRowGap = 12.dp
+    /**
+     * TV card focus room (last commit): 12.dp halo + 3.dp ring gap.
+     * Phone stays tight at 0.5.dp.
+     */
+    val TvCardFocusHalo = 12.dp
+    val TvCardRingGap = 3.dp
+    val PhoneCardFocusHalo = 0.5.dp
+    val PhoneCardContentInset = 0.5.dp
+    /** Thematic panel vertical inset (matches last-commit ChannelCard TV halo room). */
+    val TvThematicFocusInset = 16.dp
+    val PhoneThematicFocusInset = 12.dp
     /**
      * Thematic / branded rails: cards start after this fraction of the rail width
      * so CMS `rail_background_image` logo + season title stay fully visible.
      */
     const val ThematicCardStartFraction = 0.40f
+    /** Phone/tablet: leave more brand art visible before the card row. */
+    const val PhoneThematicCardStartFraction = 0.65f
     /**
      * CMS `Rail_Background_Image` assets are wide banners (e.g. Premier League 1840×346).
      * Used when the rail does not carry explicit image width/height.

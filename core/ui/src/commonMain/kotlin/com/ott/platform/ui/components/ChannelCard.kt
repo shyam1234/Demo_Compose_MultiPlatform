@@ -17,6 +17,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,9 +106,11 @@ fun ChannelCard(
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     val isFocused = focused || hasFocus
-    val ringGap = 3.dp
-    // Keep ring + TV focus scale inside layout bounds — LazyRow clips item overflow.
-    val focusHalo = if (isTv) 12.dp else 8.dp
+    // TV: last-commit leanback gutters (12 + 3). Phone: tight 0.5.dp.
+    val focusHalo = if (isTv) OttDimens.TvCardFocusHalo else OttDimens.PhoneCardFocusHalo
+    val ringGap = if (isTv) OttDimens.TvCardRingGap else 0.dp
+    // Constant inset (no focus jump). Title uses the same inset so text lines up with poster.
+    val contentInset = if (isTv) focusHalo + ringGap else OttDimens.PhoneCardContentInset
     val shape = RoundedCornerShape(OttDimens.CardCorner)
     val outerShape = RoundedCornerShape(OttDimens.CardCorner + 2.dp)
     val interaction = remember { MutableInteractionSource() }
@@ -134,7 +137,11 @@ fun ChannelCard(
             }
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = if (isTv) {
+                    null
+                } else {
+                    ripple(bounded = true, color = Color.White.copy(alpha = 0.22f))
+                },
                 onClick = onClick,
             )
             .testTag("channel_card_${channel.id.value}"),
@@ -147,7 +154,6 @@ fun ChannelCard(
                 .width(width)
                 .height(height),
         ) {
-            val contentInset = focusHalo + if (isFocused) ringGap else 0.dp
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -168,20 +174,19 @@ fun ChannelCard(
                     contentScale = ContentScale.Crop,
                 )
 
-                // Bottom gradient scrim for rank / editorial / badge legibility
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
-                            ),
-                        ),
-                )
-
+                // Scrim only when Top10 rank needs legibility — keep posters clean otherwise.
                 if (rank != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
+                                ),
+                            ),
+                    )
                     Text(
                         text = "$rank",
                         color = Color.White,
@@ -217,13 +222,12 @@ fun ChannelCard(
                 )
             }
         }
-        // Metadata inset matches poster inset (focusHalo) so title lines up with artwork —
-        // standard OTT rail practice (Leanback / Prime / Google TV).
+        // Metadata inset matches poster contentInset so title lines up with artwork.
         Column(
             modifier = Modifier
                 .width(width)
                 .height(OttDimens.CardTitleHeight)
-                .padding(horizontal = focusHalo),
+                .padding(horizontal = contentInset),
         ) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(

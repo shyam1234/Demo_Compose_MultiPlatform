@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +76,11 @@ fun OttBottomMenu(
                 val selected = item.id == selectedId
                 var focused by remember { mutableStateOf(false) }
                 val interaction = remember { MutableInteractionSource() }
+                val iconUrl = when {
+                    focused && !item.focusedIconUrl.isNullOrBlank() -> item.focusedIconUrl
+                    selected && !item.selectedIconUrl.isNullOrBlank() -> item.selectedIconUrl
+                    else -> item.iconUrl
+                }
                 Column(
                     modifier = Modifier
                         .then(if (scrollable) Modifier.widthIn(min = 76.dp) else Modifier.weight(1f))
@@ -90,13 +99,24 @@ fun OttBottomMenu(
                         .onFocusChanged { focused = it.isFocused }
                         .clickable(
                             interactionSource = interaction,
-                            indication = null,
+                            indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.18f)),
                             onClick = { onItemSelected(item) },
                         )
                         .padding(horizontal = 6.dp, vertical = 8.dp)
                         .testTag("ott_bottom_${item.id}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    if (!iconUrl.isNullOrBlank()) {
+                        RemoteImage(
+                            url = iconUrl,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Fit,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelLarge,

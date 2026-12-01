@@ -149,7 +149,9 @@ fun HomeScreen(
                     // bring-into-view owns visibility, not oversized padding hacks.
                     contentPadding = PaddingValues(
                         top = if (isTv) 16.dp else 8.dp,
-                        bottom = if (isTv) 80.dp else 64.dp,
+                        // Phone/web: clear bottom nav + last-card title/subtitle.
+                        // TV: last-commit leanback bottom breathing room.
+                        bottom = if (isTv) 80.dp else 120.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(
                         if (isTv) OttDimens.ShelfSpacing else OttDimens.PhoneShelfSpacing,

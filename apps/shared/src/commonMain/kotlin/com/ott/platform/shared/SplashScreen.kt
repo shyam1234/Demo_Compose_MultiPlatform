@@ -50,11 +50,17 @@ import org.koin.compose.koinInject
 fun SplashRoute(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Called when brand splash chrome is drawn — used to dismiss the OS splash. */
+    onVisible: () -> Unit = {},
 ) {
     val customer = LocalActiveCustomer.current
     val splash = customer.splash
     val controller = koinInject<PlayerController>()
     var finished by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        onVisible()
+    }
 
     fun finish() {
         if (finished) return

@@ -23,7 +23,9 @@ actual fun PlatformPlayerSurface(modifier: Modifier) {
                 // Compose owns chrome; keep Media3 surface-only for a clean OTT layout.
                 useController = false
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
+                // Never show Media3's spinner — it sits on top of brand splash video.
+                // PlayerScreen draws its own buffering chrome for in-app playback.
+                setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                 setShutterBackgroundColor(android.graphics.Color.BLACK)
                 keepScreenOn = true
                 player = controller.nativePlayer() as? ExoPlayer

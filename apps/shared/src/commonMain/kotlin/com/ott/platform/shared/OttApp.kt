@@ -56,6 +56,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun OttApp(
     isTv: Boolean = false,
+    /** Fired once the brand splash UI is on screen (dismiss Android 12 system splash). */
+    onBrandSplashVisible: () -> Unit = {},
 ) {
     val customer = koinInject<ActiveCustomerConfig>()
     ProvideCustomerBrand(customer) {
@@ -212,6 +214,7 @@ fun OttApp(
                 ) {
                     composable(OttRoutes.SPLASH) {
                         SplashRoute(
+                            onVisible = onBrandSplashVisible,
                             onFinished = {
                                 navController.navigate(OttRoutes.HOME) {
                                     popUpTo(OttRoutes.SPLASH) { inclusive = true }
